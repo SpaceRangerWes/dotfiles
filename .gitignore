@@ -1,0 +1,31 @@
+# Belt-and-braces: these must never be committed, even if copied in by mistake.
+
+# Local override files (secrets / per-machine settings)
+*.local
+*.local.*
+.env
+.env.*
+
+# Credentials and keys
+**/.ssh/id_*
+**/.ssh/*.pem
+**/.ssh/known_hosts*
+**/.ssh/agent/
+**/.config/gh/hosts.yml
+**/.config/ynab-classify/
+*.pem
+*.key
+*.p12
+*token*
+*secret*
+
+# Personal app state kept local because this repo is public
+**/.claude/
+**/com.googlecode.iterm2.plist
+
+# Shell history
+.zsh_history
+.bash_history
+
+# macOS
+.DS_Store

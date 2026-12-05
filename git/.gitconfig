@@ -1,0 +1,11 @@
+# ~/.gitconfig — managed in ~/dotfiles (git package).
+# Global ignore patterns live in ~/.config/git/ignore (git's default location).
+# Identity (name/email), signing keys and credentials go in ~/.gitconfig.local.
+[init]
+	defaultBranch = main
+[push]
+	autoSetupRemote = true
+
+# Per-machine settings — untracked. Kept last so it can override the above.
+[include]
+	path = ~/.gitconfig.local

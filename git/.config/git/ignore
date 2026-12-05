@@ -1,0 +1,10 @@
+**/CLAUDE.local.md
+
+**/.claude/settings.local.json
+
+# macOS
+.DS_Store
+
+# Local secrets
+.env
+.env.local

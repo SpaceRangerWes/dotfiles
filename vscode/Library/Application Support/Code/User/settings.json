@@ -1,0 +1,8 @@
+{
+    "workbench.colorTheme": "Light Modern",
+    "python.analysis.typeCheckingMode": "basic",
+    "claudeCode.preferredLocation": "panel",
+    "chat.disableAIFeatures": true,
+    "claudeCode.selectedModel": "opus",
+    "http.systemCertificatesNode": true
+}
