@@ -4,7 +4,6 @@
 set -euo pipefail
 
 DOTFILES="$(cd "$(dirname "$0")" && pwd)"
-PACKAGES=(zsh bash git ssh gh vscode)
 
 # 1. Homebrew + packages
 if ! command -v brew >/dev/null 2>&1; then
@@ -21,9 +20,8 @@ fi
 
 # 3. Symlink configs. --no-folding links individual files, never whole
 #    directories, so apps can't write secrets (e.g. gh's hosts.yml) into the repo.
-mkdir -p "$HOME/.ssh" && chmod 700 "$HOME/.ssh"
-cd "$DOTFILES"
-stow --target="$HOME" --no-folding --restow "${PACKAGES[@]}"
+mkdir -p "$HOME/.ssh" "$HOME/.local/bin" && chmod 700 "$HOME/.ssh"
+DOTFILES="$DOTFILES" "$DOTFILES/bin/.local/bin/dot" stow
 
 # 4. Secret scanning on every commit to this repo
 git -C "$DOTFILES" config core.hooksPath hooks
@@ -35,4 +33,5 @@ if ! git config --file "$HOME/.gitconfig.local" user.email >/dev/null 2>&1; then
   echo "  git config --file ~/.gitconfig.local user.email 'you@example.com'"
 fi
 
+echo "Optional: run ~/dotfiles/macos.sh to apply macOS preferences."
 echo "Done. Put secrets/per-machine settings in ~/.zshrc.local and ~/.gitconfig.local."

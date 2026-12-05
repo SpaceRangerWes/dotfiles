@@ -1,10 +1,52 @@
 # ~/.gitconfig — managed in ~/dotfiles (git package).
 # Global ignore patterns live in ~/.config/git/ignore (git's default location).
 # Identity (name/email), signing keys and credentials go in ~/.gitconfig.local.
+
 [init]
 	defaultBranch = main
 [push]
 	autoSetupRemote = true
+[fetch]
+	prune = true            # drop local refs to branches deleted on the remote
+[branch]
+	sort = -committerdate   # `git branch` lists most recent first
+[rerere]
+	enabled = true          # remember conflict resolutions and reuse them
+[merge]
+	conflictStyle = zdiff3  # show the common ancestor in conflict markers
+[diff]
+	colorMoved = default
+	algorithm = histogram
+
+# --- delta: syntax-highlighted, side-by-side diffs ---------------------------
+[core]
+	pager = delta
+[interactive]
+	diffFilter = delta --color-only
+[delta]
+	navigate = true         # n / N jump between files
+	side-by-side = true
+	line-numbers = true
+
+# --- Aliases (oh-my-zsh's git plugin also provides gst, gco, gp, ...) -------
+[alias]
+	st = status -sb
+	co = checkout
+	sw = switch
+	br = branch -vv
+	lg = log --graph --pretty=format:'%C(yellow)%h%C(reset) %C(blue)%ad%C(reset) %s%C(auto)%d %C(dim)— %an%C(reset)' --date=short
+	last = log -1 --stat
+	unstage = restore --staged
+	undo = reset --soft HEAD~1
+	amend = commit --amend --no-edit
+
+# --- GitHub HTTPS auth via gh (same as `gh auth setup-git`) -----------------
+[credential "https://github.com"]
+	helper =
+	helper = !gh auth git-credential
+[credential "https://gist.github.com"]
+	helper =
+	helper = !gh auth git-credential
 
 # Per-machine settings — untracked. Kept last so it can override the above.
 [include]
