@@ -39,7 +39,9 @@ defaults write com.apple.dock show-recents -bool false
 echo "Misc"
 defaults write NSGlobalDomain NSNavPanelExpandedStateForSaveMode -bool true    # expanded save dialogs
 defaults write NSGlobalDomain NSNavPanelExpandedStateForSaveMode2 -bool true
-defaults write com.apple.TextEdit RichText -int 0                              # TextEdit: plain text
+# TextEdit: plain text. TextEdit is sandboxed, so this needs a terminal with Full Disk Access.
+defaults write com.apple.TextEdit RichText -int 0 2>/dev/null ||
+  echo "  skipped TextEdit (grant your terminal Full Disk Access, or set it in TextEdit → Settings)"
 
 for app in Finder Dock SystemUIServer; do killall "$app" >/dev/null 2>&1 || true; done
 echo "Done. Keyboard changes take effect after logging out and back in."
