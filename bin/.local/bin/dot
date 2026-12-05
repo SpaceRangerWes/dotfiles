@@ -1,0 +1,93 @@
+#!/usr/bin/env bash
+# dot — maintain ~/dotfiles. Run `dot help` for commands.
+set -euo pipefail
+
+DOTFILES="${DOTFILES:-$HOME/dotfiles}"
+PACKAGES=(zsh bash git ssh gh vscode starship bin)
+
+bold() { printf '\033[1m%s\033[0m\n' "$*"; }
+ok()   { printf '  \033[32m✓\033[0m %s\n' "$*"; }
+bad()  { printf '  \033[31m✗\033[0m %s\n' "$*"; problems=$((problems + 1)); }
+
+cmd_stow() {
+  bold "Linking packages"
+  stow --dir="$DOTFILES" --target="$HOME" --no-folding --restow "${PACKAGES[@]}"
+  ok "${PACKAGES[*]}"
+}
+
+cmd_update() {
+  bold "Pulling ~/dotfiles"
+  git -C "$DOTFILES" pull --rebase --autostash
+  bold "Homebrew"
+  brew update
+  brew bundle --file="$DOTFILES/Brewfile"
+  brew upgrade
+  brew cleanup
+  bold "Oh My Zsh"
+  ZSH="$HOME/.oh-my-zsh" sh "$HOME/.oh-my-zsh/tools/upgrade.sh" || true
+  cmd_stow
+  bold "Refreshing Brewfile"
+  brew bundle dump --file="$DOTFILES/Brewfile" --force
+  git -C "$DOTFILES" status --short -- Brewfile
+  echo "Review and commit any changes in ~/dotfiles."
+}
+
+cmd_doctor() {
+  problems=0
+  bold "Symlinks"
+  local conflicts
+  if conflicts=$(stow --dir="$DOTFILES" --target="$HOME" --no-folding --simulate --restow "${PACKAGES[@]}" 2>&1); then
+    ok "all packages link cleanly"
+  else
+    bad "stow conflicts:"; printf '%s\n' "$conflicts" | sed 's/^/      /'
+  fi
+  # Every file in a package should appear in $HOME as a symlink back to it.
+  local pkg src rel target missing=0
+  for pkg in "${PACKAGES[@]}"; do
+    while IFS= read -r -d '' src; do
+      rel=${src#"$DOTFILES/$pkg/"}
+      target="$HOME/$rel"
+      if [[ ! -L $target || ! $target -ef $src ]]; then
+        bad "not linked: ~/$rel"; missing=1
+      fi
+    done < <(find "$DOTFILES/$pkg" -type f -print0)
+  done
+  (( missing == 0 )) && ok "every tracked file is linked into \$HOME"
+
+  bold "Homebrew"
+  if brew bundle check --no-upgrade --file="$DOTFILES/Brewfile" >/dev/null 2>&1; then
+    ok "Brewfile satisfied"
+  else
+    bad "missing packages — run: brew bundle --file=$DOTFILES/Brewfile"
+  fi
+
+  bold "Secrets guard"
+  if [[ $(git -C "$DOTFILES" config core.hooksPath) == hooks ]]; then ok "pre-commit hook enabled"; else bad "hook disabled — run: git -C $DOTFILES config core.hooksPath hooks"; fi
+  if gitleaks git "$DOTFILES" --no-banner --redact >/dev/null 2>&1; then ok "gitleaks: history clean"; else bad "gitleaks found leaks — run: gitleaks git $DOTFILES -v"; fi
+  if gitleaks dir "$DOTFILES" --no-banner --redact >/dev/null 2>&1; then ok "gitleaks: working tree clean"; else bad "gitleaks found leaks in uncommitted files"; fi
+
+  bold "Local files"
+  [[ -f $HOME/.gitconfig.local ]] && ok "~/.gitconfig.local present" || bad "~/.gitconfig.local missing (git name/email)"
+
+  echo
+  if (( problems == 0 )); then bold "All good."; else bold "$problems problem(s) found."; return 1; fi
+}
+
+cmd_edit() { cd "$DOTFILES" && exec ${VISUAL:-${EDITOR:-vim}} .; }
+
+cmd_help() {
+  cat <<EOF
+Usage: dot <command>
+
+  update   pull repo, brew bundle + upgrade, update oh-my-zsh, relink, refresh Brewfile
+  doctor   check links, Brewfile, secret scanning, and local files
+  stow     (re)link all packages into \$HOME
+  edit     open ~/dotfiles in \$VISUAL
+  help     show this message
+EOF
+}
+
+case "${1:-help}" in
+  update|doctor|stow|edit|help) "cmd_$1" ;;
+  *) cmd_help; exit 1 ;;
+esac

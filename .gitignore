@@ -3,6 +3,8 @@
 # Local override files (secrets / per-machine settings)
 *.local
 *.local.*
+# ...but the bin package mirrors ~/.local/bin and is not a secrets file
+!/bin/.local/
 .env
 .env.*
 
